@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptLab Live — Prompt Regression & A/B Testing Studio</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Studio Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="3" width="20" height="18" rx="4" stroke="#22d3ee" stroke-width="2"/>
+            <path d="M7 9L10 12L7 15" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M12.5 15H17" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">PromptLab <span class="brand-live">LIVE</span></div>
+          <div class="brand-sub">Prompt Regression &amp; A/B Testing Studio</div>
+        </div>
+      </div>
+
+      <nav class="preset-bar" id="presetBar" aria-label="Prompt Presets"></nav>
+
+      <div class="topbar-actions">
+        <span class="engine-pill" id="enginePill" title="Evaluation Engine">
+          <span class="dot"></span>
+          <span id="engineLabel">Zero-Key Engine</span>
+        </span>
+        <button class="btn btn-ghost" id="btnSimulateRegression" title="Temporarily drop a guardrail in Prompt v2 to see live regression detection">
+          Test Regression
+        </button>
+        <button class="btn btn-secondary" id="btnCopyMd" title="Copy PR-ready Markdown report">
+          Copy Markdown
+        </button>
+        <button class="btn btn-primary" id="btnRunSuite" title="Run full A/B suite (Cmd/Ctrl + Enter)">
+          <span class="btn-icon">▶</span> Run Regression Suite
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Studio Content -->
+    <main class="main-grid">
+      <!-- KPI Metrics Strip -->
+      <section class="kpi-strip" aria-label="Evaluation Summary">
+        <div class="kpi-card">
+          <div class="kpi-label">Pass Rate (v1 → v2)</div>
+          <div class="kpi-value-row">
+            <span class="kpi-v1" id="kpiPassA">--%</span>
+            <span class="kpi-arrow">→</span>
+            <span class="kpi-v2" id="kpiPassB">--%</span>
+            <span class="delta-pill" id="kpiDelta">--</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-v1" id="gaugeA" style="width: 0%"></div>
+            <div class="gauge-v2" id="gaugeB" style="width: 0%"></div>
+          </div>
+          <div class="kpi-meta" id="kpiCaseCounts">0 / 0 cases passed</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Regression Gate</div>
+          <div class="kpi-value-row">
+            <span class="kpi-num emerald" id="kpiImproved">+0</span>
+            <span class="kpi-unit">improved</span>
+            <span class="kpi-sep">·</span>
+            <span class="kpi-num rose" id="kpiRegressions">0</span>
+            <span class="kpi-unit">regressions</span>
+          </div>
+          <div class="kpi-meta" id="kpiGateNote">Zero regressions required to ship</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Token &amp; Latency Budget</div>
+          <div class="kpi-value-row">
+            <span class="kpi-num cyan" id="kpiTokensB">--</span>
+            <span class="kpi-unit">avg tok</span>
+            <span class="delta-pill subtle" id="kpiTokenDelta">--</span>
+          </div>
+          <div class="kpi-meta" id="kpiLatency">Latency: -- ms → -- ms</div>
+        </div>
+
+        <div class="kpi-card verdict-card" id="verdictCard">
+          <div class="kpi-label">Release Verdict</div>
+          <div class="verdict-badge" id="verdictBadge">READY</div>
+          <div class="kpi-meta" id="verdictHint">Run suite to evaluate candidate prompt</div>
+        </div>
+      </section>
+
+      <!-- Prompt Studio + Iteration History -->
+      <section class="studio-row">
+        <!-- Left: Prompt v1 vs v2 Editors & Diff -->
+        <div class="panel prompt-panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2>Prompt Workbench</h2>
+              <span class="preset-desc" id="presetDesc"></span>
+            </div>
+            <div class="segmented" role="tablist">
+              <button class="seg-btn active" id="tabEditors" role="tab" aria-selected="true">Side-by-Side</button>
+              <button class="seg-btn" id="tabDiff" role="tab" aria-selected="false">
+                Diff View <span class="diff-badge" id="diffSummaryBadge">+0 / -0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Side-by-Side Editors -->
+          <div class="editors-grid" id="editorsView">
+            <div class="editor-col">
+              <div class="editor-head">
+                <span class="tag tag-v1">Prompt v1 · Baseline</span>
+                <span class="tok-count" id="promptATokens">0 tok</span>
+              </div>
+              <textarea id="promptAInput" spellcheck="false" aria-label="Prompt v1 Baseline"></textarea>
+            </div>
+            <div class="editor-col">
+              <div class="editor-head">
+                <span class="tag tag-v2">Prompt v2 · Candidate</span>
+                <div class="editor-head-right">
+                  <button class="link-btn" id="btnResetPreset" title="Restore original preset prompts">Reset</button>
+                  <span class="tok-count" id="promptBTokens">0 tok</span>
+                </div>
+              </div>
+              <textarea id="promptBInput" spellcheck="false" aria-label="Prompt v2 Candidate"></textarea>
+            </div>
+          </div>
+
+          <!-- Color-Coded Diff View -->
+          <div class="diff-view hidden" id="diffView">
+            <div class="diff-lines" id="diffLines"></div>
+          </div>
+
+          <div class="hint-strip" id="regressionHint"></div>
+        </div>
+
+        <!-- Right: Iteration History Timeline (SVG) -->
+        <div class="panel history-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Iteration History</h2>
+              <div class="panel-sub">Pass rate across prompt edits</div>
+            </div>
+            <div class="history-actions">
+              <button class="link-btn" id="btnExportJson">JSON</button>
+              <button class="link-btn" id="btnClearHistory">Clear</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="historyChartWrap">
+            <svg id="historySvg" viewBox="0 0 360 170" preserveAspectRatio="none" aria-label="Iteration Pass Rate Chart"></svg>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </div>
+      </section>
+
+      <!-- Per-Case Regression Matrix -->
+      <section class="panel matrix-panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2>Per-Case Regression Matrix</h2>
+            <div class="filter-pills" id="filterPills">
+              <button class="filter-pill active" data-filter="ALL">All</button>
+              <button class="filter-pill" data-filter="REGRESSION">Regressions</button>
+              <button class="filter-pill" data-filter="IMPROVED">Improved</button>
+              <button class="filter-pill" data-filter="FAIL">Failed</button>
+              <button class="filter-pill" data-filter="PASS">Passed</button>
+            </div>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btnToggleAddCase">+ Add Test Case</button>
+        </div>
+
+        <!-- Inline Add Test Case Drawer -->
+        <form class="add-case-form hidden" id="addCaseForm">
+          <div class="form-row">
+            <label>
+              Case Name
+              <input type="text" id="newCaseName" placeholder="e.g., Enterprise SLA Escalation" required />
+            </label>
+            <label>
+              Input Variable Key
+              <input type="text" id="newCaseVarKey" value="message" required />
+            </label>
+            <label>
+              Input Value
+              <input type="text" id="newCaseVarVal" placeholder="e.g., Production outage on checkout!" required />
+            </label>
+          </div>
+          <div class="form-row">
+            <label>
+              Assertion Type
+              <select id="newCaseAssertType">
+                <option value="json_valid">json_valid (Valid JSON)</option>
+                <option value="contains">contains (Substring)</option>
+                <option value="not_contains">not_contains (Safety / Guard)</option>
+                <option value="regex">regex (Pattern Match)</option>
+                <option value="max_tokens">max_tokens (Token Budget)</option>
+                <option value="exact_or_fuzzy">exact_or_fuzzy (Semantic Match)</option>
+              </select>
+            </label>
+            <label>
+              Assertion Target / Limit
+              <input type="text" id="newCaseAssertVal" placeholder="e.g., 90 or [REDACTED] or ^SELECT" />
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Add &amp; Run</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnCancelAddCase">Cancel</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="matrix-table-wrap">
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                <th style="width: 24%">Test Case</th>
+                <th style="width: 11%">Status</th>
+                <th style="width: 9%">v1 → v2</th>
+                <th style="width: 44%">Assertions (v2 Candidate)</th>
+                <th style="width: 12%">Metrics</th>
+              </tr>
+            </thead>
+            <tbody id="matrixBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

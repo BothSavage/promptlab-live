@@ -1,0 +1,24 @@
+{
+  "name": "promptlab-live",
+  "version": "1.0.0",
+  "description": "Zero-setup browser-native Prompt Regression & A/B Testing Studio for developers and AI builders",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/promptlab.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "prompt-engineering",
+    "llm-testing",
+    "regression-testing",
+    "ab-testing",
+    "evals",
+    "ai-developer-tools"
+  ],
+  "author": "Both Savage <bothsavage@gmail.com>",
+  "license": "MIT"
+}
